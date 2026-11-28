@@ -81,12 +81,28 @@ def test_validate_product_data_requires_optional_fields_to_be_text():
     assert set(errors) == {"description", "specifications", "image_url"}
 
 
-def test_validate_product_data_rejects_invalid_prices():
-    for price in (True, "25000", -1, float("inf"), float("nan")):
-        parsed, errors = _validate_product_data(_valid_product_data(price=price))
+@pytest.mark.parametrize(
+    "price",
+    [True, "25000", -1, float("inf"), float("nan")],
+    ids=["boolean", "text", "negative", "infinity", "nan"],
+)
+def test_validate_product_data_rejects_invalid_prices(price):
+    parsed, errors = _validate_product_data(_valid_product_data(price=price))
 
-        assert parsed is None
-        assert set(errors) == {"price"}
+    assert parsed is None
+    assert set(errors) == {"price"}
+
+
+@pytest.mark.parametrize(
+    ("price", "expected_price"),
+    [(0, 0.0), (9.99, 9.99), (10**12, float(10**12))],
+    ids=["zero", "fraction", "large-finite"],
+)
+def test_validate_product_data_accepts_boundary_prices(price, expected_price):
+    parsed, errors = _validate_product_data(_valid_product_data(price=price))
+
+    assert errors is None
+    assert parsed["price"] == expected_price
 
 
 # Integration tests for product REST API endpoints
